@@ -112,8 +112,19 @@ def print_summary(summary, findings):
         print("    %s x %d" % (badge(v), summary.get(v, 0)))
 
     if findings:
+        # Lista de endpoints UNICOS con autorizacion rota (al menos un caso NO VALIDADO).
+        roto = []
+        for method, path, label, status in findings:
+            clave = (method, path)
+            if clave not in roto:
+                roto.append(clave)
         print()
-        print("  " + C.RED + C.BOLD + "Posibles fallas de autorizacion (NO VALIDADO) - revisar en Burp:" + C.RESET)
+        print("  " + C.RED + C.BOLD + "Endpoints con AUTORIZACION ROTA (%d):" % len(roto) + C.RESET)
+        for method, path in roto:
+            print("    " + C.RED + C.BOLD + "- [%s] %s" % (method, path) + C.RESET)
+
+        print()
+        print("  " + C.RED + C.BOLD + "Detalle por caso (NO VALIDADO) - revisar en Burp:" + C.RESET)
         for method, path, label, status in findings:
             print("    " + C.RED + "- [%s] %s" % (method, path) + C.RESET
                   + C.GREY + "  ::  %s  ->  HTTP %s" % (label, status) + C.RESET)

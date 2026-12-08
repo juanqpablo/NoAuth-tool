@@ -74,7 +74,13 @@ ejecutar el mismo comando.
 | `NO EJECUTADO` | El caso no pudo prepararse (p.ej. falta el token vencido). |
 | `SIN RESPUESTA HTTP` | No hubo respuesta (conexion/timeout). |
 
-Codigo de salida: `1` si hubo algun `NO VALIDADO`, `0` en caso contrario.
+Codigo de salida: `1` si hubo algun `NO VALIDADO`, `0` en caso contrario, `130` si se
+interrumpio con `Ctrl+C`.
+
+El resumen final lista los **endpoints con autorizacion rota** (los que aceptaron alguna
+credencial invalida/ausente) y luego el detalle por caso. Puedes cortar la ejecucion en
+cualquier momento con `Ctrl+C`: se detiene limpio y muestra el resumen de lo ejecutado
+hasta ese punto.
 
 ## Estructura
 

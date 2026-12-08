@@ -60,81 +60,89 @@ def run(args):
     summary = {V_PASO: 0, V_FALLO: 0, V_NO_EJEC: 0, V_SIN_HTTP: 0, V_REVISAR: 0}
     findings = []
 
-    for idx, spec in enumerate(specs, start=1):
-        has_auth = spec.auth_header is not None
-        has_token = bool(spec.bearer_token)
+    interrupted = False
+    try:
+        for idx, spec in enumerate(specs, start=1):
+            has_auth = spec.auth_header is not None
+            has_token = bool(spec.bearer_token)
 
-        wellformed = None
-        wf_type = token_type
-        if has_auth and (has_token or token_type != "auto"):
-            try:
-                wellformed, wf_type = make_wellformed_unknown(
-                    token_type, spec.bearer_token, oauth2_as_jwt=args.oauth2_as_jwt)
-            except Exception:
-                wellformed = None
-
-        ctx = {
-            "token": spec.bearer_token or "",
-            "expired": expired or "",
-            "wellformed": wellformed or "",
-        }
-
-        control_status = None
-        rendered = []
-        variant_verdicts = []
-
-        for case in cases:
-            cid = case["id"]
-            label = case["label"]
-            is_control = case.get("control", False)
-
-            no_ejec_reason = None
-            auth_value = None
-            if is_control:
-                auth_value = spec.auth_header
-            elif case.get("requiere_auth") and not has_auth:
-                no_ejec_reason = "la solicitud original no envia Authorization Bearer"
-            elif case.get("requiere_token") and not has_token:
-                no_ejec_reason = "la solicitud original no tiene token Bearer que mutar"
-            elif case.get("requiere_expirado") and not expired:
-                no_ejec_reason = "no se proporciono token vencido (--expired-token[-file])"
-            elif case.get("requiere_wellformed") and not wellformed:
-                no_ejec_reason = "no se pudo generar la credencial bien formada"
-            else:
+            wellformed = None
+            wf_type = token_type
+            if has_auth and (has_token or token_type != "auto"):
                 try:
-                    auth_value = case["build"](ctx)
-                except Exception as e:
-                    no_ejec_reason = "error preparando el caso: %s" % e
+                    wellformed, wf_type = make_wellformed_unknown(
+                        token_type, spec.bearer_token, oauth2_as_jwt=args.oauth2_as_jwt)
+                except Exception:
+                    wellformed = None
 
-            if no_ejec_reason is not None:
-                summary[V_NO_EJEC] += 1
-                variant_verdicts.append(V_NO_EJEC)
-                rendered.append(report.case_line(label, None, V_NO_EJEC, note=no_ejec_reason))
-                continue
+            ctx = {
+                "token": spec.bearer_token or "",
+                "expired": expired or "",
+                "wellformed": wellformed or "",
+            }
 
-            status, detail = execute(session, spec, auth_value, timeout=args.timeout, verify=args.verify)
-            if args.delay > 0:
-                time.sleep(args.delay)
+            control_status = None
+            rendered = []
+            variant_verdicts = []
 
-            if is_control:
-                control_status = status
-                if status is None:
-                    summary[V_SIN_HTTP] += 1
-                rendered.append(report.control_line(label, status))
-                continue
+            for case in cases:
+                cid = case["id"]
+                label = case["label"]
+                is_control = case.get("control", False)
 
-            verdict, note = verdict_for(status, is_control, control_status)
-            summary[verdict] += 1
-            variant_verdicts.append(verdict)
-            if verdict == V_FALLO:
-                findings.append((spec.method, spec.path_display, label, status))
+                no_ejec_reason = None
+                auth_value = None
+                if is_control:
+                    auth_value = spec.auth_header
+                elif case.get("requiere_auth") and not has_auth:
+                    no_ejec_reason = "la solicitud original no envia Authorization Bearer"
+                elif case.get("requiere_token") and not has_token:
+                    no_ejec_reason = "la solicitud original no tiene token Bearer que mutar"
+                elif case.get("requiere_expirado") and not expired:
+                    no_ejec_reason = "no se proporciono token vencido (--expired-token[-file])"
+                elif case.get("requiere_wellformed") and not wellformed:
+                    no_ejec_reason = "no se pudo generar la credencial bien formada"
+                else:
+                    try:
+                        auth_value = case["build"](ctx)
+                    except Exception as e:
+                        no_ejec_reason = "error preparando el caso: %s" % e
 
-            if status is None and detail:
-                note = detail
-            extra_tag = ("[fmt %s]" % wf_type) if (cid == "token_valido_desconocido" and wf_type) else ""
-            rendered.append(report.case_line(label, status, verdict, note=note, extra_tag=extra_tag))
+                if no_ejec_reason is not None:
+                    summary[V_NO_EJEC] += 1
+                    variant_verdicts.append(V_NO_EJEC)
+                    rendered.append(report.case_line(label, None, V_NO_EJEC, note=no_ejec_reason))
+                    continue
 
-        report.print_endpoint(idx, spec, rendered, variant_verdicts)
+                status, detail = execute(session, spec, auth_value, timeout=args.timeout, verify=args.verify)
+                if args.delay > 0:
+                    time.sleep(args.delay)
+
+                if is_control:
+                    control_status = status
+                    if status is None:
+                        summary[V_SIN_HTTP] += 1
+                    rendered.append(report.control_line(label, status))
+                    continue
+
+                verdict, note = verdict_for(status, is_control, control_status)
+                summary[verdict] += 1
+                variant_verdicts.append(verdict)
+                if verdict == V_FALLO:
+                    findings.append((spec.method, spec.path_display, label, status))
+
+                if status is None and detail:
+                    note = detail
+                extra_tag = ("[fmt %s]" % wf_type) if (cid == "token_valido_desconocido" and wf_type) else ""
+                rendered.append(report.case_line(label, status, verdict, note=note, extra_tag=extra_tag))
+
+            report.print_endpoint(idx, spec, rendered, variant_verdicts)
+    except KeyboardInterrupt:
+        interrupted = True
+        print()
+        print("  Interrumpido con Ctrl+C. Mostrando resumen de lo ejecutado hasta aqui.")
 
     report.print_summary(summary, findings)
+    if interrupted:
+        return 130
     return 1 if summary[V_FALLO] else 0

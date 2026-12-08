@@ -47,7 +47,11 @@ def main(argv=None):
     args = parse_args(argv)
     if args.no_color or not sys.stdout.isatty():
         disable_colors()
-    sys.exit(run(args))
+    try:
+        sys.exit(run(args))
+    except KeyboardInterrupt:
+        sys.stderr.write("\nInterrumpido por el usuario (Ctrl+C).\n")
+        sys.exit(130)
 
 
 if __name__ == "__main__":
