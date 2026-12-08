@@ -89,7 +89,10 @@ class ReqSpec:
 
 def build_url(url, variables):
     if isinstance(url, str):
-        return resolve(url, variables)
+        resolved = resolve(url, variables)
+        if resolved and "://" not in resolved and not resolved.startswith("//"):
+            resolved = "https://" + resolved
+        return resolved
     if not isinstance(url, dict):
         return ""
 
@@ -101,11 +104,28 @@ def build_url(url, variables):
     if host or path:
         protocol = resolve(url.get("protocol") or "", variables)
         if isinstance(host, list):
-            host_str = ".".join(resolve(h, variables) for h in host)
+            host_str = ".".join(resolve(h, variables) for h in host if h is not None)
         else:
             host_str = resolve(host or "", variables)
+
+        # Una variable de entorno puede traer el esquema y/o la ruta base
+        # (p.ej. {{base_url}} = "https://api.foo.com"). Separarlo para no
+        # duplicar el esquema (evita URLs tipo https://https://api.foo.com).
+        host_extra_path = ""
+        if "://" in host_str:
+            sp = urlsplit(host_str)
+            protocol = protocol or sp.scheme
+            host_str = sp.netloc or sp.path
+            host_extra_path = sp.path if sp.netloc else ""
+        elif host_str.startswith("//"):
+            host_str = host_str[2:]
+
         port = resolve(str(url.get("port") or ""), variables)
-        netloc = host_str + (":" + port if port else "")
+        # No duplicar el puerto si el host ya lo incluye.
+        if port and ":" not in host_str.split("@")[-1]:
+            netloc = host_str + ":" + port
+        else:
+            netloc = host_str
 
         if isinstance(path, list):
             path_str = "/" + "/".join(resolve(p, variables) for p in path if p is not None)
@@ -113,6 +133,13 @@ def build_url(url, variables):
             path_str = resolve(path or "", variables)
             if path_str and not path_str.startswith("/"):
                 path_str = "/" + path_str
+        # Prefijar la ruta base que venia dentro del host (si la hubo).
+        if host_extra_path:
+            base = host_extra_path.rstrip("/")
+            if path_str and path_str != "/":
+                path_str = base + path_str
+            else:
+                path_str = base or "/"
         if not path_str:
             path_str = "/"
 
