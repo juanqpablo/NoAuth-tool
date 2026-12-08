@@ -3,6 +3,7 @@
 
 import sys
 import json
+import time
 
 from . import report
 from .cases import case_definitions
@@ -53,7 +54,7 @@ def run(args):
     session = make_session(proxy=args.proxy, verify=args.verify)
     token_type = args.token_type
 
-    report.print_banner(args.proxy, token_type, args.verify, len(specs), bool(expired))
+    report.print_banner(args.proxy, token_type, args.verify, len(specs), bool(expired), args.delay)
 
     cases = case_definitions()
     summary = {V_PASO: 0, V_FALLO: 0, V_NO_EJEC: 0, V_SIN_HTTP: 0, V_REVISAR: 0}
@@ -112,6 +113,8 @@ def run(args):
                 continue
 
             status, detail = execute(session, spec, auth_value, timeout=args.timeout, verify=args.verify)
+            if args.delay > 0:
+                time.sleep(args.delay)
 
             if is_control:
                 control_status = status

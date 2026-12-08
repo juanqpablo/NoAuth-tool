@@ -49,6 +49,7 @@ ejecutar el mismo comando.
 | `--oauth2-as-jwt` | Con `--token-type oauth2`, generar SIEMPRE un JWT en vez de adaptarse al token real. |
 | `--expired-token` / `--expired-token-file` | Token realmente vencido (texto o archivo). Si falta, ese caso sale `NO EJECUTADO`. |
 | `--timeout` | Timeout por solicitud en segundos (default 30). |
+| `--delay SEGUNDOS` | Pausa entre cada solicitud (default 0). Úsalo para ir más lento y no saturar el servidor o evitar rate-limiting/WAF, p.ej. `--delay 1.5`. |
 | `--verify` | Verificar certificados TLS (por defecto no). |
 | `--no-color` | Desactivar colores. |
 | `--only TEXTO` | Filtrar solicitudes cuyo nombre contenga `TEXTO`. |

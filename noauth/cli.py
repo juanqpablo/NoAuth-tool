@@ -31,6 +31,9 @@ def parse_args(argv=None):
                    help="Archivo con el token realmente vencido")
     p.add_argument("--timeout", type=float, default=30.0,
                    help="Timeout por solicitud en segundos (default 30)")
+    p.add_argument("--delay", type=float, default=0.0,
+                   help="Pausa en segundos ENTRE cada solicitud (default 0; p.ej. 1.5 "
+                        "para ir mas lento y no saturar el servidor / evitar rate-limit)")
     p.add_argument("--verify", action="store_true",
                    help="Verificar certificados TLS (por defecto NO, para confiar en el proxy sin PEM)")
     p.add_argument("--no-color", action="store_true", help="Desactivar colores")

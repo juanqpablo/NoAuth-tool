@@ -74,7 +74,7 @@ def endpoint_badge(variant_verdicts):
     return C.GREY + "SIN PRUEBAS (la solicitud no usa Authorization)" + C.RESET
 
 
-def print_banner(proxy, token_type, verify, n_requests, has_expired):
+def print_banner(proxy, token_type, verify, n_requests, has_expired, delay=0.0):
     print(C.BOLD + C.CYAN + BANNER + C.RESET)
     print(C.CYAN + "    Validador de autorizacion Bearer  |  Broken Access Control (OWASP)" + C.RESET)
     print()
@@ -83,6 +83,8 @@ def print_banner(proxy, token_type, verify, n_requests, has_expired):
     print("  Proxy         : " + C.CYAN + (proxy or "(directo, sin proxy)") + C.RESET)
     print("  Tipo de token : " + token_type)
     print("  Verificar TLS : " + ("si" if verify else "no (se confia en el proxy)"))
+    if delay and delay > 0:
+        print("  Pausa req     : %.2fs entre solicitudes" % delay)
     print("  Solicitudes   : %d" % n_requests)
     print("  Token vencido : " + ("provisto" if has_expired else "NO provisto -> ese caso saldra NO EJECUTADO"))
     print(C.BOLD + C.CYAN + "  " + "-" * 72 + C.RESET)
