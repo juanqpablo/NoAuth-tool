@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.env
+
+# --- NUNCA subir datos reales de pruebas ---
+# Colecciones/ambientes de Postman reales y cualquier token.
+*.postman_collection.json
+*.postman_environment.json
+*postman_environment*.json
+*_environment.json
+secrets*
+*secret*
+*token*.txt
