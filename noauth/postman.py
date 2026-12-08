@@ -11,6 +11,28 @@ import json
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 VAR_RE = re.compile(r"\{\{\s*([^{}]+?)\s*\}\}")
+SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.\-]*://")
+
+
+def _collapse_schemes(u):
+    """Colapsa esquemas duplicados al inicio: https://https://x -> https://x.
+
+    Protege contra cualquier combinacion que termine anteponiendo el esquema dos
+    veces (p.ej. cuando una variable ya trae 'https://' y el tool lo vuelve a
+    agregar), sin importar por que rama se construyo la URL.
+    """
+    if not u:
+        return u
+    while True:
+        m = SCHEME_RE.match(u)
+        if not m:
+            break
+        rest = u[m.end():]
+        if SCHEME_RE.match(rest):   # hay OTRO esquema justo despues
+            u = rest
+            continue
+        break
+    return u
 
 
 def resolve(text, variables, _depth=0):
@@ -92,7 +114,7 @@ def build_url(url, variables):
         resolved = resolve(url, variables)
         if resolved and "://" not in resolved and not resolved.startswith("//"):
             resolved = "https://" + resolved
-        return resolved
+        return _collapse_schemes(resolved)
     if not isinstance(url, dict):
         return ""
 
@@ -155,14 +177,15 @@ def build_url(url, variables):
         qs = urlencode(query_pairs)
 
         scheme = protocol or "https"
-        return urlunsplit((scheme, netloc, path_str, qs, ""))
+        return _collapse_schemes(urlunsplit((scheme, netloc, path_str, qs, "")))
 
     if raw:
         resolved = resolve(raw, variables)
+        resolved = _collapse_schemes(resolved)
         parts = urlsplit(resolved)
         if not parts.scheme:
             resolved = "https://" + resolved
-        return resolved
+        return _collapse_schemes(resolved)
     return ""
 
 
