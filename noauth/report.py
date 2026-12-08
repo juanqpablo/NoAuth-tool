@@ -103,7 +103,7 @@ def print_endpoint(idx, spec, rendered_lines, variant_verdicts):
     print("        " + C.DIM + "-> Resultado del endpoint: " + C.RESET + endpoint_badge(variant_verdicts))
 
 
-def print_summary(summary, findings):
+def print_summary(summary, findings, no_encontrados=None):
     print()
     print(C.BOLD + C.CYAN + "  " + "=" * 72 + C.RESET)
     print(C.BOLD + "  RESUMEN" + C.RESET)
@@ -128,6 +128,17 @@ def print_summary(summary, findings):
         for method, path, label, status in findings:
             print("    " + C.RED + "- [%s] %s" % (method, path) + C.RESET
                   + C.GREY + "  ::  %s  ->  HTTP %s" % (label, status) + C.RESET)
+
+    if no_encontrados:
+        # endpoints unicos cuyo control respondio 404 (ruta inexistente)
+        vistos = []
+        for method, path in no_encontrados:
+            if (method, path) not in vistos:
+                vistos.append((method, path))
+        print()
+        print("  " + C.YELLOW + C.BOLD + "Endpoints con ruta inexistente (404) (%d):" % len(vistos) + C.RESET)
+        for method, path in vistos:
+            print("    " + C.YELLOW + "- [%s] %s" % (method, path) + C.RESET)
 
     print(C.BOLD + C.CYAN + "  " + "=" * 72 + C.RESET)
     print("  " + C.GREY + "Trafico enviado por el proxy; revise Burp -> HTTP history para "

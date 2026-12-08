@@ -59,6 +59,7 @@ def run(args):
     cases = case_definitions()
     summary = {V_PASO: 0, V_FALLO: 0, V_NO_EJEC: 0, V_SIN_HTTP: 0, V_REVISAR: 0}
     findings = []
+    no_encontrados = []  # endpoints cuyo control respondio 404 (ruta inexistente)
 
     interrupted = False
     try:
@@ -136,13 +137,16 @@ def run(args):
                 extra_tag = ("[fmt %s]" % wf_type) if (cid == "token_valido_desconocido" and wf_type) else ""
                 rendered.append(report.case_line(label, status, verdict, note=note, extra_tag=extra_tag))
 
+            if control_status == 404:
+                no_encontrados.append((spec.method, spec.path_display))
+
             report.print_endpoint(idx, spec, rendered, variant_verdicts)
     except KeyboardInterrupt:
         interrupted = True
         print()
         print("  Interrumpido con Ctrl+C. Mostrando resumen de lo ejecutado hasta aqui.")
 
-    report.print_summary(summary, findings)
+    report.print_summary(summary, findings, no_encontrados)
     if interrupted:
         return 130
     return 1 if summary[V_FALLO] else 0
