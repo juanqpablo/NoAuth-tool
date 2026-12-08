@@ -29,8 +29,8 @@ def parse_args(argv=None):
                    help="Token realmente vencido (texto)")
     p.add_argument("--expired-token-file", dest="expired_token_file", default=None,
                    help="Archivo con el token realmente vencido")
-    p.add_argument("--timeout", type=float, default=30.0,
-                   help="Timeout por solicitud en segundos (default 30)")
+    p.add_argument("--timeout", type=float, default=120.0,
+                   help="Timeout por solicitud en segundos (default 120)")
     p.add_argument("--delay", type=float, default=0.0,
                    help="Pausa en segundos ENTRE cada solicitud (default 0; p.ej. 1.5 "
                         "para ir mas lento y no saturar el servidor / evitar rate-limit)")
