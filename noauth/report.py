@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Presentacion por terminal: banner, insignias, lineas por caso y resumen."""
 
+from . import __version__
 from .colors import C
 from .verdicts import V_PASO, V_FALLO, V_NO_EJEC, V_SIN_HTTP, V_REVISAR
 
@@ -78,6 +79,7 @@ def print_banner(proxy, token_type, verify, n_requests, has_expired):
     print(C.CYAN + "    Validador de autorizacion Bearer  |  Broken Access Control (OWASP)" + C.RESET)
     print()
     print(C.BOLD + C.CYAN + "  " + "-" * 72 + C.RESET)
+    print("  Version       : " + C.BOLD + "NoAuth " + __version__ + C.RESET)
     print("  Proxy         : " + C.CYAN + (proxy or "(directo, sin proxy)") + C.RESET)
     print("  Tipo de token : " + token_type)
     print("  Verificar TLS : " + ("si" if verify else "no (se confia en el proxy)"))
